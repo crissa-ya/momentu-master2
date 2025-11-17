@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Momentu Master — Simulator</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#eef2ff;color:#0f172a;display:flex;justify-content:center;padding:20px;}
+  .wrap{max-width:800px;width:100%;}
+  .card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(0,0,0,0.08);}
+  .scene-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .scene-btn{padding:8px 10px;border-radius:10px;border:1px solid #ccc;background:#fff;cursor:pointer;display:flex;gap:6px;align-items:center;}
+  .scene-btn.active{background:#0369a1;color:white;border-color:#0369a1;}
+  .visual{display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;border:1px dashed #ccc;background:#f9faff;margin-bottom:12px;}
+  .obj{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:10px;box-shadow:inset 0 -6px 18px rgba(0,0,0,.02);}
+  canvas{border:1px solid #ccc;background:#fff;border-radius:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Momentu Master — Simulator</h1>
+  <div class="card">
+
+    <!-- Scene selection -->
+    <div class="scene-row" id="sceneRow"></div>
+
+    <!-- Canvas for animation -->
+    <canvas id="animCanvas" width="760" height="200"></canvas>
+
+    <!-- Controls -->
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px">
+      <div style="flex:1">
+        <label>Mass: <span id="massLabel">1200 kg</span></label>
+        <input type="range" id="massSlider" min="100" max="5000" step="10" value="1200">
+      </div>
+      <div style="flex:1">
+        <label>Velocity: <span id="velocityLabel">10.0 m/s</span></label>
+        <input type="range" id="velSlider" min="0" max="50" step="0.1" value="10">
+      </div>
+    </div>
+
+    <p>Momentum: <span id="momentumValue">12000</span> kg·m/s</p>
+  </div>
+</div>
+
+<script>
+// Scenes
+const scenes = [
+  { id:'car', name:'Car', emoji:'🚗', scale:1 },
+  { id:'truck', name:'Truck', emoji:'🚚', scale:1.6 },
+  { id:'ball', name:'Ball', emoji:'⚽', scale:0.5 },
+  { id:'skate', name:'Skateboarder', emoji:'🛹', scale:0.6 },
+  { id:'train', name:'Train', emoji:'🚆', scale:2.0 }
+];
+
+let state = { scene: scenes[0], mass:1200, vel:10 };
+
+// DOM refs
+const sceneRow = document.getElementById('sceneRow');
+const massSlider = document.getElementById('massSlider');
+const velSlider = document.getElementById('velSlider');
+const massLabel = document.getElementById('massLabel');
+const velocityLabel = document.getElementById('velocityLabel');
+const momentumValue = document.getElementById('momentumValue');
+const canvas = document.getElementById('animCanvas');
+const ctx = canvas.getContext('2d');
+
+let animX = 50;
+
+// Populate scene buttons
+scenes.forEach(s=>{
+  const b = document.createElement('button');
+  b.className='scene-btn';
+  b.innerHTML=`<span style="font-size:18px">${s.emoji}</span> <span style="font-size:13px">${s.name}</span>`;
+  b.onclick = ()=>{
+    state.scene = s;
+    document.querySelectorAll('.scene-btn').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+  };
+  sceneRow.appendChild(b);
+});
+document.querySelectorAll('.scene-btn')[0].classList.add('active');
+
+// Slider events
+massSlider.addEventListener('input', e=>{
+  state.mass = Number(e.target.value);
+  massLabel.textContent = `${state.mass} kg`;
+  updateMomentum();
+});
+velSlider.addEventListener('input', e=>{
+  state.vel = Number(e.target.value);
+  velocityLabel.textContent = `${state.vel.toFixed(1)} m/s`;
+  updateMomentum();
+});
+
+function updateMomentum(){
+  const p = state.mass * state.vel;
+  momentumValue.textContent = p.toLocaleString();
+}
+
+// Animation loop
+function animate(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // Draw ground
+  ctx.fillStyle='#ddd';
+  ctx.fillRect(0,canvas.height-40,canvas.width,40);
+
+  // Draw object
+  ctx.font = `${40*state.scene.scale}px serif`;
+  ctx.fillText(state.scene.emoji, animX, canvas.height-50);
+
+  // Update position based on velocity
+  animX += state.vel * 0.5; // scale down speed for visualization
+  if(animX > canvas.width) animX = -50; // loop around
+
+  requestAnimationFrame(animate);
+}
+
+// Initialize
+updateMomentum();
+animate();
+</script>
+</body>
+</html>
